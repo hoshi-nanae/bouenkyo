@@ -89,6 +89,10 @@ table.mag tr.over td.m{color:var(--warn)}
 .eqrow.sc{grid-template-columns:1fr 62px 70px}
 .eqrow input{width:100%;padding:8px}
 .eqrow .del{padding:8px 0;color:var(--warn)}
+.eqrow{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.usewith{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub)}
+.usewith label{display:flex;align-items:center;gap:5px}
+.usewith input{width:18px;height:18px;padding:0;accent-color:#f2c46d}
 .scbox{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
 .scbox .row2{display:grid;grid-template-columns:1fr 34px;gap:6px;margin-top:6px;align-items:end}
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(11,16,34,.96);border-top:1px solid var(--line);
@@ -183,7 +187,7 @@ html.red #redlayer{display:block}
     <div class="eqrow" style="margin-bottom:2px"><span class="lb">名前</span><span class="lb">焦点mm</span><span class="lb">視野°</span><span></span></div>
     <div id="epList"></div>
     <button id="addEp">＋ アイピースを追加</button>
-    <div class="note" style="margin-top:8px">ラプトル60付属のアイピースは、見かけ視野を仮に50°にしています。わかったら直してください。</div>
+    <div class="note" style="margin-top:8px">チェックを入れた望遠鏡のときだけ、そのアイピースが一覧とプルダウンに出ます。ラプトル60付属のアイピースは、見かけ視野を仮に50°にしています。</div>
   </div>
   <div class="card">
     <h2>観測地</h2>
@@ -376,13 +380,13 @@ const DEFAULTS = {
     { id: 'raptor60', name: 'スコープテック ラプトル60', ap: 60, fl: 700, diag: 'mirror' },
   ],
   eyepieces: [
-    { id: 'slv4', name: 'SLV 4mm', fl: 4, afov: 50 },
-    { id: 'slv6', name: 'SLV 6mm', fl: 6, afov: 50 },
-    { id: 'slv10', name: 'SLV 10mm', fl: 10, afov: 50 },
-    { id: 'slv12', name: 'SLV 12mm', fl: 12, afov: 50 },
-    { id: 'slv25', name: 'SLV 25mm', fl: 25, afov: 50 },
-    { id: 'rp20', name: 'ラプトル付属 20mm', fl: 20, afov: 50 },
-    { id: 'rp8', name: 'ラプトル付属 8mm', fl: 8, afov: 50 },
+    { id: 'slv4', scopes: ['ed81'], name: 'SLV 4mm', fl: 4, afov: 50 },
+    { id: 'slv6', scopes: ['ed81'], name: 'SLV 6mm', fl: 6, afov: 50 },
+    { id: 'slv10', scopes: ['ed81'], name: 'SLV 10mm', fl: 10, afov: 50 },
+    { id: 'slv12', scopes: ['ed81'], name: 'SLV 12mm', fl: 12, afov: 50 },
+    { id: 'slv25', scopes: ['ed81'], name: 'SLV 25mm', fl: 25, afov: 50 },
+    { id: 'rp20', scopes: ['raptor60'], name: 'ラプトル付属 20mm', fl: 20, afov: 50 },
+    { id: 'rp8', scopes: ['raptor60'], name: 'ラプトル付属 8mm', fl: 8, afov: 50 },
   ],
   lat: 26.21, lon: 127.68, locName: '沖縄（那覇）',
   scopeId: 'ed81', epId: 'slv25', target: 'jupiter',
@@ -392,6 +396,9 @@ const KEY = 'bouenkyo-shirabe-v1';
 let S;
 try { S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(localStorage.getItem(KEY) || '{}')); }
 catch (e) { S = JSON.parse(JSON.stringify(DEFAULTS)); }
+// 以前の保存データに「使う望遠鏡」がなければ補う
+S.eyepieces.forEach(e => { if (!Array.isArray(e.scopes)) { const d = DEFAULTS.eyepieces.find(x => x.id === e.id); e.scopes = d ? d.scopes.slice() : S.telescopes.map(t => t.id); } });
+const epsFor = sc => S.eyepieces.filter(e => e.scopes.includes(sc.id));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const DIAG_LABEL = { flip: 'フリップミラー', mirror: '天頂ミラー', none: 'なし（まっすぐ）' };
@@ -405,7 +412,7 @@ function modesFor(scope) {
   return ['straight'];
 }
 const scope = () => S.telescopes.find(t => t.id === S.scopeId) || S.telescopes[0];
-const eyepiece = () => S.eyepieces.find(e => e.id === S.epId) || S.eyepieces[0];
+const eyepiece = () => { const l = epsFor(scope()); return l.find(e => e.id === S.epId) || l[0]; };
 function curMode() {
   const sc = scope(), ms = modesFor(sc);
   const m = S.modes[sc.id];
@@ -708,9 +715,11 @@ function jupiterNight(d) {
 // ===== 画面ごとの描画 =====
 function renderSelects() {
   $('scopeSel').innerHTML = S.telescopes.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  $('epSel').innerHTML = S.eyepieces.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  const sc0 = S.telescopes.find(t => t.id === S.scopeId) || S.telescopes[0];
+  const eps = epsFor(sc0);
+  $('epSel').innerHTML = eps.length ? eps.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('') : '<option value="">（使えるアイピースがありません）</option>';
   if (!S.telescopes.find(t => t.id === S.scopeId)) S.scopeId = S.telescopes[0]?.id;
-  if (!S.eyepieces.find(e => e.id === S.epId)) S.epId = S.eyepieces[0]?.id;
+  if (!eps.find(e => e.id === S.epId)) { const last = (S.lastEp || {})[sc0.id]; S.epId = (eps.find(e => e.id === last) || eps[0] || {}).id; }
   $('scopeSel').value = S.scopeId; $('epSel').value = S.epId;
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -800,7 +809,7 @@ function renderTonight(st) {
 
 function renderMag() {
   $('magTables').innerHTML = S.telescopes.map(sc => {
-    const rows = S.eyepieces.slice().sort((a, b) => b.fl - a.fl).map(ep => {
+    const rows = epsFor(sc).slice().sort((a, b) => b.fl - a.fl).map(ep => {
       const o = optics(sc, ep);
       return `<tr class="${o.mag > o.maxMag ? 'over' : ''}"><td>${esc(ep.name)}</td><td class="m">${magText(o.mag)}倍</td><td>${fovText(o.tfov)}</td><td>${fmt1(o.pupil)}mm</td></tr>`;
     }).join('');
@@ -840,7 +849,8 @@ function renderMoonCmp() {
     A.innerHTML = opts; B.innerHTML = opts;
     A.value = fullMoons.findIndex(x => x.big); B.value = fullMoons.findIndex(x => x.small);
   }
-  const sc = scope(), ep = eyepiece(), o = optics(sc, ep);
+  const sc = scope(), ep = eyepiece(); if (!ep) { $('cmpScopeNote').textContent = 'この望遠鏡で使うアイピースを「機材」で選んでください。'; return; }
+  const o = optics(sc, ep);
   $('cmpScopeNote').innerHTML = `${esc(sc.name)}＋${esc(ep.name)}（${magText(o.mag)}倍・実視野 ${fovText(o.tfov)}）で見たときの大きさです。機材は「見え方」で切り替えられます。`;
   const a = fullMoons[+A.value], b = fullMoons[+B.value];
   [[a, 'cmpA', 'capA'], [b, 'cmpB', 'capB']].forEach(([x, cv, cap]) => {
@@ -877,6 +887,7 @@ function renderGear() {
     <div class="eqrow" data-i="${i}">
       <input data-f="name" value="${esc(e.name)}"><input data-f="fl" inputmode="decimal" value="${e.fl}">
       <input data-f="afov" inputmode="decimal" value="${e.afov}"><button class="del" data-del="${i}">✕</button>
+      <div class="usewith">${S.telescopes.map(t => `<label><input type="checkbox" data-scope="${t.id}" ${e.scopes.includes(t.id) ? 'checked' : ''}>${esc(t.name)}</label>`).join('')}</div>
     </div>`).join('');
   $('latIn').value = S.lat; $('lonIn').value = S.lon; $('locName').value = S.locName || '';
   $('redBtn').textContent = S.red ? 'オン' : 'オフ';
@@ -886,6 +897,11 @@ function bindGearList(listId, arr, numeric) {
   $(listId).addEventListener('change', ev => {
     const box = ev.target.closest('[data-i]'), f = ev.target.dataset.f; if (!box || !f) return;
     const item = S[arr][+box.dataset.i];
+    if (ev.target.dataset.scope) {
+      const id = ev.target.dataset.scope;
+      item.scopes = ev.target.checked ? [...new Set([...item.scopes, id])] : item.scopes.filter(x => x !== id);
+      afterGearChange(); return;
+    }
     if (numeric.includes(f)) { const v = parseFloat(ev.target.value); if (v > 0) item[f] = v; else { ev.target.value = item[f]; return; } }
     else item[f] = ev.target.value;
     afterGearChange();
@@ -914,15 +930,15 @@ $('targetSeg').addEventListener('click', e => { const b = e.target.closest('butt
 $('dt').addEventListener('change', e => { if (e.target.value) { when = fromLocalInput(e.target.value); renderView(); } });
 $('nowBtn').addEventListener('click', () => { when = new Date(); when.setSeconds(0, 0); renderView(); });
 document.querySelector('.steps').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; when = new Date(when.getTime() + (+b.dataset.step) * 60000); renderView(); });
-$('scopeSel').addEventListener('change', e => { S.scopeId = e.target.value; save(); renderView(); });
-$('epSel').addEventListener('change', e => { S.epId = e.target.value; save(); renderView(); });
+$('scopeSel').addEventListener('change', e => { S.scopeId = e.target.value; renderSelects(); save(); renderView(); });
+$('epSel').addEventListener('change', e => { S.epId = e.target.value; S.lastEp = S.lastEp || {}; S.lastEp[S.scopeId] = S.epId; save(); renderView(); });
 $('modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.modes[scope().id] = b.dataset.m; save(); renderView(); });
 $('jupTonight').addEventListener('click', e => { const li = e.target.closest('li[data-t]'); if (!li) return; when = new Date(+li.dataset.t + 60000); when.setSeconds(0, 0); renderView(); $('viewCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 $('fmA').addEventListener('change', renderMoonCmp); $('fmB').addEventListener('change', renderMoonCmp);
 bindGearList('scopeList', 'telescopes', ['ap', 'fl']);
 bindGearList('epList', 'eyepieces', ['fl', 'afov']);
 $('addScope').addEventListener('click', () => { S.telescopes.push({ id: 's' + Date.now(), name: '新しい望遠鏡', ap: 80, fl: 600, diag: 'mirror' }); afterGearChange(); renderGear(); });
-$('addEp').addEventListener('click', () => { S.eyepieces.push({ id: 'e' + Date.now(), name: '新しいアイピース', fl: 15, afov: 50 }); afterGearChange(); renderGear(); });
+$('addEp').addEventListener('click', () => { S.eyepieces.push({ id: 'e' + Date.now(), name: '新しいアイピース', fl: 15, afov: 50, scopes: S.telescopes.map(t => t.id) }); afterGearChange(); renderGear(); });
 ['latIn', 'lonIn'].forEach(id => $(id).addEventListener('change', () => {
   const la = parseFloat($('latIn').value), lo = parseFloat($('lonIn').value);
   if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) { S.lat = la; S.lon = lo; nightCache.key = ''; save(); renderGear(); }
