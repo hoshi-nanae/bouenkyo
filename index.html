@@ -138,7 +138,7 @@ html.red #redlayer{display:block}
   </div>
 
   <div class="viewwrap"><canvas class="view" id="viewCanvas"></canvas></div>
-  <div class="caption">円が視野です。図の上が空の上（天頂）の方向です。</div>
+  <div class="caption">円が視野です。図の上が空の上（天頂）の方向です。<br>木星と土星は見やすいように実際より大きめ（2.5倍）に描いています。</div>
 
   <div class="card" id="infoCard"></div>
   <div class="card" id="jupTonight"></div>
@@ -488,6 +488,7 @@ function setBodyTransform(ctx, map, P, R, cx, cy, dpr) {
   const a = map(ex[0], ex[1]), b = map(py[0], py[1]);
   ctx.setTransform(a[0] * dpr, a[1] * dpr, b[0] * dpr, b[1] * dpr, cx * dpr, cy * dpr);
 }
+const PLANET_BOOST = 2.5;
 function drawField(cv, st, sc, ep, mode, opts = {}) {
   const { ctx, W, dpr } = prepCanvas(cv);
   const cx = W / 2, cy = W / 2, R0 = W / 2 - 4;
@@ -499,21 +500,28 @@ function drawField(cv, st, sc, ep, mode, opts = {}) {
   ctx.lineWidth = 2; ctx.strokeStyle = '#3a4878'; ctx.stroke();
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 2 * Math.PI); ctx.clip();
   const map = makeMapper(st.h.q, mode, k);
-  const R = st.target === 'moon' ? st.radius : Math.max(st.radius, (st.target === 'jupiter' ? 5 : 3.5) / k);
+  // 惑星は見やすいように実際の2.5倍で描く（倍率を上げると同じ割合で大きくなる）
+  const R = st.target === 'moon' ? st.radius : Math.max(st.radius * PLANET_BOOST, 2 / k);
   const outside = [];
   if (st.target === 'jupiter') drawJupiter(ctx, st, map, cx, cy, dpr, R, R0, outside);
   else if (st.target === 'saturn') drawSaturn(ctx, st, map, cx, cy, dpr, R);
   else drawMoon(ctx, st, map, cx, cy, dpr, R);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.restore();
-  if (st.target !== 'moon' && !opts.noInset) drawInset(ctx, st, mode, W, dpr, o, R0);
   // 視野の外の衛星
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 同じ方向にはみ出した衛星は、重ならないように内側へ並べる
+  outside.sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+  const placed = [];
   outside.forEach(m => {
-    const ang = Math.atan2(m.dy, m.dx), ex = cx + Math.cos(ang) * (R0 - 14), ey = cy + Math.sin(ang) * (R0 - 14);
+    const ang = Math.atan2(m.dy, m.dx), c = Math.cos(ang), sn = Math.sin(ang);
+    const arrow = Math.abs(c) > Math.abs(sn) ? (c > 0 ? '→' : '←') : (sn > 0 ? '↓' : '↑');
+    const n = placed.filter(a => Math.abs(Math.atan2(Math.sin(a - ang), Math.cos(a - ang))) < 0.5).length;
+    placed.push(ang);
+    const rr = R0 - 14 - n * 17, ex = cx + c * rr, ey = cy + sn * rr;
     ctx.fillStyle = '#f2c46d'; ctx.font = '12px -apple-system, sans-serif';
-    ctx.textAlign = Math.cos(ang) > 0.3 ? 'right' : Math.cos(ang) < -0.3 ? 'left' : 'center';
-    ctx.fillText((Math.cos(ang) > 0 ? '' : '← ') + m.name + (Math.cos(ang) > 0 ? ' →' : ''), ex, ey + 4);
+    ctx.textAlign = c > 0.5 ? 'right' : c < -0.5 ? 'left' : 'center';
+    ctx.fillText(`${m.name}（視野の外${arrow}）`, ex, ey + 4);
   });
   if (st.h.alt < 0 && !opts.noHorizonNote) {
     ctx.fillStyle = 'rgba(255,138,122,.95)'; ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.textAlign = 'center';
@@ -580,7 +588,8 @@ function drawJupiter(ctx, st, map, cx, cy, dpr, R, R0, outside) {
       const vx = v[0] * side, vy = v[1] * side;
       ctx.fillStyle = '#f2c46d'; ctx.font = 'bold 13px -apple-system, sans-serif';
       ctx.textAlign = vx > 0.5 ? 'left' : vx < -0.5 ? 'right' : 'center';
-      ctx.fillText('木星', p.x + vx * 14, p.y + vy * 16 + 4);
+      const off = R * Math.hypot(...map(1, 0)) + 6;
+      ctx.fillText('木星', p.x + vx * off, p.y + vy * (off + 2) + 4);
       ctx.font = '12px -apple-system, sans-serif';
       return;
     }
