@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1230"/>
+      <stop offset="1" stop-color="#1c2b63"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe7a8" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="cres">
+      <rect width="1024" height="1024" fill="black"/>
+      <circle cx="700" cy="300" r="190" fill="white"/>
+      <circle cx="628" cy="250" r="178" fill="black"/>
+    </mask>
+    <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe5f2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <!-- stars -->
+  <g fill="#ffffff">
+    <circle cx="170" cy="190" r="7"/><circle cx="330" cy="120" r="5" opacity=".8"/>
+    <circle cx="250" cy="360" r="4" opacity=".7"/><circle cx="420" cy="260" r="6"/>
+    <circle cx="900" cy="560" r="5" opacity=".8"/><circle cx="120" cy="520" r="5" opacity=".7"/>
+    <circle cx="880" cy="110" r="4" opacity=".7"/><circle cx="540" cy="90" r="4" opacity=".6"/>
+  </g>
+  <!-- crescent -->
+  <circle cx="700" cy="300" r="290" fill="url(#glow)"/>
+  <rect width="1024" height="1024" fill="#fff1c7" mask="url(#cres)"/>
+  <!-- telescope -->
+  <g transform="translate(470 610) rotate(-32)">
+    <rect x="-300" y="-58" width="560" height="116" rx="22" fill="url(#tube)"/>
+    <rect x="200" y="-74" width="130" height="148" rx="20" fill="#ffffff"/>
+    <rect x="-370" y="-30" width="80" height="60" rx="10" fill="#e9edf6"/>
+    <rect x="-410" y="-44" width="44" height="88" rx="10" fill="#ffffff"/>
+    <rect x="-40" y="-58" width="34" height="116" fill="#c9d2e6"/>
+    <rect x="40" y="-58" width="34" height="116" fill="#c9d2e6"/>
+  </g>
+  <!-- mount and tripod -->
+  <g stroke="#ffffff" stroke-width="30" stroke-linecap="round" fill="none">
+    <line x1="470" y1="640" x2="470" y2="720"/>
+    <line x1="470" y1="720" x2="330" y2="940"/>
+    <line x1="470" y1="720" x2="610" y2="940"/>
+    <line x1="470" y1="720" x2="470" y2="950"/>
+  </g>
+  <circle cx="470" cy="625" r="38" fill="#ffffff"/>
+</svg>

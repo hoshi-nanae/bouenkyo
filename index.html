@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="望遠鏡しらべ">
+<meta name="theme-color" content="#0b1022">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>望遠鏡しらべ</title>
+<style>
+:root{
+  --bg:#0b1022; --card:#141b33; --card2:#1b2442; --line:#2a3560;
+  --text:#e8ecf8; --sub:#9aa6c8; --accent:#f2c46d; --accent2:#7fb2ff; --warn:#ff8a7a; --ok:#8fe3a8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;
+  font-size:16px;line-height:1.55}
+header{padding:calc(env(safe-area-inset-top) + 14px) 18px 6px;display:flex;align-items:baseline;gap:10px}
+header h1{font-size:21px;margin:0;letter-spacing:.06em}
+header .loc{font-size:12px;color:var(--sub)}
+main{padding:0 14px calc(env(safe-area-inset-bottom) + 92px);max-width:560px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--accent);letter-spacing:.04em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:8px}
+label.lb{font-size:12px;color:var(--sub);display:block;margin-bottom:3px}
+select,input{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);
+  border-radius:10px;padding:9px 10px;min-width:0}
+select{width:100%}
+input[type=datetime-local]{flex:1;min-width:190px}
+button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;
+  padding:8px 12px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);color:#1b1607;border-color:var(--accent);font-weight:600}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;border-radius:9px;padding:8px 4px;color:var(--sub)}
+.seg button.on{background:var(--accent);color:#1b1607;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.steps button{padding:7px 0;font-size:14px}
+.summary{margin-top:10px;font-size:15px}
+.summary b{color:var(--accent);font-size:19px}
+.note{font-size:13px;color:var(--sub)}
+.orient{margin-top:10px;padding:10px 12px;border-radius:12px;background:#1f2a52;font-size:14px}
+.orient b{color:var(--accent2)}
+.viewwrap{display:flex;justify-content:center;margin:6px 0 2px}
+canvas.view{width:100%;max-width:420px;aspect-ratio:1/1;display:block}
+.caption{text-align:center;font-size:12px;color:var(--sub)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv dt{color:var(--sub)}.kv dd{margin:0}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+.moons{list-style:none;padding:0;margin:8px 0 0}
+.moons li{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.moons li:first-child{border-top:none}
+.badge{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--card2);border:1px solid var(--line);white-space:nowrap}
+.badge.v{color:var(--ok);border-color:#2f6b45}.badge.x{color:var(--warn);border-color:#6b3a33}.badge.t{color:var(--accent2);border-color:#34508a}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{padding:8px 4px;border-top:1px solid var(--line);font-size:14px;display:flex;gap:10px;cursor:pointer}
+.tl li:first-child{border-top:none}
+.tl .tm{color:var(--accent);font-variant-numeric:tabular-nums;min-width:46px;font-weight:600}
+.tl li.dim{opacity:.45}
+.tl li.cur{background:#1f2a52;border-radius:8px}
+.segs{display:flex;flex-direction:column;gap:6px}
+.segs div{display:flex;gap:10px;align-items:center;font-size:14px}
+.segs .cnt{font-size:18px;font-weight:700;color:var(--accent);min-width:30px;text-align:right}
+table.mag{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+table.mag th{font-size:12px;color:var(--sub);font-weight:500;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.mag th:first-child,table.mag td:first-child{text-align:left}
+table.mag td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+table.mag tr:last-child td{border-bottom:none}
+table.mag td.m{font-weight:700;color:var(--accent);font-size:17px;white-space:nowrap}
+table.mag td{white-space:nowrap}table.mag td:first-child{white-space:normal;font-size:14px}
+table.mag tr.over td{color:var(--warn)}
+table.mag tr.over td.m{color:var(--warn)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp canvas{width:100%;aspect-ratio:1/1;display:block}
+.cmp .cap{text-align:center;font-size:13px;margin-top:4px}
+.fm{list-style:none;padding:0;margin:0;font-size:14px}
+.fm li span:last-child{white-space:nowrap}
+.fm li{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-top:1px solid var(--line)}
+.fm li:first-child{border-top:none}
+.fm .big{color:var(--accent);font-weight:700}.fm .small{color:var(--accent2);font-weight:700}
+.eqrow{display:grid;grid-template-columns:1fr 70px 70px 34px;gap:6px;align-items:end;margin-bottom:8px}
+.eqrow.sc{grid-template-columns:1fr 62px 70px}
+.eqrow input{width:100%;padding:8px}
+.eqrow .del{padding:8px 0;color:var(--warn)}
+.scbox{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.scbox .row2{display:grid;grid-template-columns:1fr 34px;gap:6px;margin-top:6px;align-items:end}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(11,16,34,.96);border-top:1px solid var(--line);
+  display:flex;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);backdrop-filter:blur(10px);z-index:10}
+nav button{flex:1;border:none;background:none;color:var(--sub);font-size:11px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--accent)}
+#redlayer{position:fixed;inset:0;background:#ff0000;mix-blend-mode:multiply;pointer-events:none;z-index:999;display:none}
+html.red #redlayer{display:block}
+</style>
+</head>
+<body>
+<div id="redlayer"></div>
+<header><h1>望遠鏡しらべ</h1><span class="loc" id="locLabel"></span></header>
+<main>
+
+<!-- ===== 見え方 ===== -->
+<section class="tab on" id="tab-view">
+  <div class="card">
+    <div class="seg" id="targetSeg">
+      <button data-t="jupiter">木星</button><button data-t="saturn">土星</button><button data-t="moon">月</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <input type="datetime-local" id="dt"><button id="nowBtn">今</button>
+    </div>
+    <div class="steps">
+      <button data-step="-60">−1時間</button><button data-step="-10">−10分</button>
+      <button data-step="10">+10分</button><button data-step="60">+1時間</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <div><label class="lb">望遠鏡</label><select id="scopeSel"></select></div>
+      <div><label class="lb">アイピース</label><select id="epSel"></select></div>
+    </div>
+    <div class="summary" id="magSummary"></div>
+    <div id="viewModeBox" style="margin-top:12px">
+      <label class="lb">のぞき方</label>
+      <div class="seg" id="modeSeg"></div>
+      <div class="orient" id="orientText"></div>
+    </div>
+  </div>
+
+  <div class="viewwrap"><canvas class="view" id="viewCanvas"></canvas></div>
+  <div class="caption">円が視野です。図の上が空の上（天頂）の方向です。</div>
+
+  <div class="card" id="infoCard"></div>
+  <div class="card" id="jupTonight"></div>
+</section>
+
+<!-- ===== 倍率一覧 ===== -->
+<section class="tab" id="tab-mag">
+  <div id="magTables"></div>
+  <div class="card note">
+    倍率＝望遠鏡の焦点距離÷アイピースの焦点距離／実視野＝アイピースの見かけ視野÷倍率／瞳径＝アイピースの焦点距離÷F値。<br>
+    最高倍率の目安は「口径（mm）×2倍」です。これを超えると像が暗くぼやけやすくなります（赤字）。
+  </div>
+</section>
+
+<!-- ===== 月の大きさくらべ ===== -->
+<section class="tab" id="tab-moon">
+  <div class="card">
+    <h2>満月の大きさくらべ</h2>
+    <div class="note" id="cmpScopeNote"></div>
+    <div class="grid2" style="margin-top:8px">
+      <div><label class="lb">左（A）</label><select id="fmA"></select></div>
+      <div><label class="lb">右（B）</label><select id="fmB"></select></div>
+    </div>
+    <div class="cmp" style="margin-top:12px">
+      <div><canvas id="cmpA"></canvas><div class="cap" id="capA"></div></div>
+      <div><canvas id="cmpB"></canvas><div class="cap" id="capB"></div></div>
+    </div>
+    <div class="orient" id="cmpResult"></div>
+  </div>
+  <div class="card">
+    <h2>これからの満月</h2>
+    <ul class="fm" id="fmList"></ul>
+    <div class="note" style="margin-top:8px">地球の中心から見た距離です。月が空高くにあるときは、観測地からの距離がもう少し近くなります。</div>
+  </div>
+</section>
+
+<!-- ===== 機材 ===== -->
+<section class="tab" id="tab-gear">
+  <div class="card">
+    <h2>望遠鏡</h2>
+    <div id="scopeList"></div>
+    <button id="addScope">＋ 望遠鏡を追加</button>
+  </div>
+  <div class="card">
+    <h2>アイピース</h2>
+    <div class="eqrow" style="margin-bottom:2px"><span class="lb">名前</span><span class="lb">焦点mm</span><span class="lb">視野°</span><span></span></div>
+    <div id="epList"></div>
+    <button id="addEp">＋ アイピースを追加</button>
+    <div class="note" style="margin-top:8px">ラプトル60付属のアイピースは、見かけ視野を仮に50°にしています。わかったら直してください。</div>
+  </div>
+  <div class="card">
+    <h2>観測地</h2>
+    <div class="grid2">
+      <div><label class="lb">緯度</label><input id="latIn" inputmode="decimal" style="width:100%"></div>
+      <div><label class="lb">経度</label><input id="lonIn" inputmode="decimal" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:8px"><input id="locName" placeholder="場所の名前" style="flex:1"><button id="gpsBtn">現在地</button></div>
+  </div>
+  <div class="card">
+    <h2>表示</h2>
+    <div class="row" style="justify-content:space-between"><span>赤ライト表示（目を暗さに慣らしたまま見られます）</span><button id="redBtn">オフ</button></div>
+    <div class="row" style="margin-top:14px"><button id="resetBtn" style="color:var(--warn)">機材を最初の状態に戻す</button></div>
+  </div>
+</section>
+</main>
+
+<nav id="nav">
+  <button data-tab="view" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="6.5" cy="12" r="1" fill="currentColor"/><circle cx="17" cy="12" r="1" fill="currentColor"/></svg>見え方</button>
+  <button data-tab="mag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.5h16M4 14.5h16M10 4v16"/></svg>倍率一覧</button>
+  <button data-tab="moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="12" r="5"/><circle cx="17.5" cy="12" r="3.8"/></svg>月くらべ</button>
+  <button data-tab="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15l12-6 2 4-12 6z"/><path d="M15 9l3-1.5 2 4-3 1.5"/><path d="M8 17l-2 4M9 16.5l2 4.5"/></svg>機材</button>
+</nav>
+
+<script>
+// ===== 望遠鏡しらべ：天体計算 =====
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const sind = x => Math.sin(x * RAD), cosd = x => Math.cos(x * RAD);
+const norm360 = x => ((x % 360) + 360) % 360;
+const jdOf = date => date.getTime() / 86400000 + 2440587.5;
+
+// --- 惑星（JPL 近似軌道要素, J2000 黄道） ---
+const ELEM = {
+  earth:   [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0.0,
+            0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0.0],
+  jupiter: [5.20288700, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909,
+            -0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106],
+  saturn:  [9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448,
+            -0.00125060, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794],
+};
+function helio(name, jd) {
+  const T = (jd - 2451545) / 36525, el = ELEM[name];
+  const a = el[0] + el[6] * T, e = el[1] + el[7] * T, I = el[2] + el[8] * T;
+  const L = el[3] + el[9] * T, vp = el[4] + el[10] * T, Om = el[5] + el[11] * T;
+  const w = vp - Om; let M = norm360(L - vp); if (M > 180) M -= 360;
+  let E = M + DEG * e * sind(M);
+  for (let i = 0; i < 8; i++) E -= (E - DEG * e * sind(E) - M) / (1 - e * cosd(E));
+  const xp = a * (cosd(E) - e), yp = a * Math.sqrt(1 - e * e) * sind(E);
+  const cw = cosd(w), sw = sind(w), cO = cosd(Om), sO = sind(Om), cI = cosd(I), sI = sind(I);
+  return [
+    (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+    (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+    (sw * sI) * xp + (cw * sI) * yp];
+}
+const EPS0 = 23.43928;
+function eclToEq(lam, bet, eps) {
+  const ra = Math.atan2(sind(lam) * cosd(eps) - Math.tan(bet * RAD) * sind(eps), cosd(lam)) * DEG;
+  const dec = Math.asin(sind(bet) * cosd(eps) + cosd(bet) * sind(eps) * sind(lam)) * DEG;
+  return { ra: norm360(ra), dec };
+}
+// 惑星の地心位置：J2000赤道座標（極の向き計算用）と、日付の赤道座標（高度計算用）
+function planetGeo(name, jd) {
+  const E = helio('earth', jd);
+  let P = helio(name, jd), d = 0;
+  for (let k = 0; k < 2; k++) {
+    const v = [P[0] - E[0], P[1] - E[1], P[2] - E[2]];
+    d = Math.hypot(...v);
+    P = helio(name, jd - d * 0.0057755183);
+  }
+  const v = [P[0] - E[0], P[1] - E[1], P[2] - E[2]];
+  d = Math.hypot(...v);
+  const lam = norm360(Math.atan2(v[1], v[0]) * DEG), bet = Math.asin(v[2] / d) * DEG;
+  const T = (jd - 2451545) / 36525;
+  return { dist: d, lam, bet, j2000: eclToEq(lam, bet, EPS0),
+           date: eclToEq(lam + 1.3969713 * T, bet, EPS0 - 0.0130042 * T) };
+}
+function sunGeo(jd) {
+  const E = helio('earth', jd), T = (jd - 2451545) / 36525;
+  const lam = norm360(Math.atan2(-E[1], -E[0]) * DEG + 1.3969713 * T);
+  return { lam, dist: Math.hypot(...E), date: eclToEq(lam, 0, EPS0 - 0.0130042 * T) };
+}
+
+// --- 月（Meeus 47章の主要項） ---
+function moonGeo(jd) {
+  const T = (jd - 2451545) / 36525;
+  const Lp = norm360(218.3164477 + 481267.88123421 * T);
+  const D = norm360(297.8501921 + 445267.1114034 * T);
+  const M = norm360(357.5291092 + 35999.0502909 * T);
+  const Mp = norm360(134.9633964 + 477198.8675055 * T);
+  const F = norm360(93.2720950 + 483202.0175233 * T);
+  const Ec = 1 - 0.002516 * T;
+  const lam = Lp + 6.288774 * sind(Mp) + 1.274027 * sind(2 * D - Mp) + 0.658314 * sind(2 * D)
+    + 0.213618 * sind(2 * Mp) - 0.185116 * Ec * sind(M) - 0.114332 * sind(2 * F)
+    + 0.058793 * sind(2 * D - 2 * Mp) + 0.057066 * Ec * sind(2 * D - M - Mp) + 0.053322 * sind(2 * D + Mp)
+    + 0.045758 * Ec * sind(2 * D - M) - 0.040923 * Ec * sind(M - Mp) - 0.034720 * sind(D)
+    - 0.030383 * Ec * sind(M + Mp) + 0.015327 * sind(2 * D - 2 * F) - 0.012528 * sind(Mp + 2 * F)
+    + 0.010980 * sind(Mp - 2 * F) + 0.010675 * sind(4 * D - Mp) + 0.010034 * sind(3 * Mp)
+    + 0.008548 * sind(4 * D - 2 * Mp) - 0.007888 * Ec * sind(2 * D + M - Mp) - 0.006783 * Ec * sind(2 * D + M);
+  const bet = 5.128122 * sind(F) + 0.280602 * sind(Mp + F) + 0.277693 * sind(Mp - F)
+    + 0.173237 * sind(2 * D - F) + 0.055413 * sind(2 * D - Mp + F) + 0.046271 * sind(2 * D - Mp - F)
+    + 0.032573 * sind(2 * D + F) + 0.017198 * sind(2 * Mp + F) + 0.009266 * sind(2 * D + Mp - F)
+    + 0.008822 * sind(2 * Mp - F);
+  const dist = 385000.56 - 20905.355 * cosd(Mp) - 3699.111 * cosd(2 * D - Mp) - 2955.968 * cosd(2 * D)
+    - 569.925 * cosd(2 * Mp) + 48.888 * Ec * cosd(M) - 3.149 * cosd(2 * F) + 246.158 * cosd(2 * D - 2 * Mp)
+    - 152.138 * Ec * cosd(2 * D - M - Mp) - 170.733 * cosd(2 * D + Mp) - 204.586 * Ec * cosd(2 * D - M)
+    - 129.620 * Ec * cosd(M - Mp) + 108.743 * cosd(D) + 104.755 * Ec * cosd(M + Mp)
+    + 10.321 * cosd(2 * D - 2 * F) + 79.661 * cosd(Mp - 2 * F) - 34.782 * cosd(4 * D - Mp)
+    - 23.210 * cosd(3 * Mp) - 21.636 * cosd(4 * D - 2 * Mp) + 24.208 * Ec * cosd(2 * D + M - Mp)
+    + 30.824 * Ec * cosd(2 * D + M) - 8.379 * cosd(D - Mp) - 16.675 * Ec * cosd(D + M)
+    - 12.831 * cosd(2 * D - Mp + 2 * F) - 10.445 * cosd(2 * D + 2 * Mp) - 11.650 * cosd(4 * D);
+  const eps = EPS0 - 0.0130042 * T;
+  return { lam: norm360(lam), bet, dist, date: eclToEq(norm360(lam), bet, eps) };
+}
+// 月と太陽の離角（0=新月, 180=満月）
+function moonElong(jd) { return norm360(moonGeo(jd).lam - sunGeo(jd).lam); }
+
+// --- 地平座標と、視野の向き ---
+function horizon(eq, jd, lat, lon) {
+  const gmst = norm360(280.46061837 + 360.98564736629 * (jd - 2451545));
+  const H = norm360(gmst + lon - eq.ra);
+  const alt = Math.asin(sind(lat) * sind(eq.dec) + cosd(lat) * cosd(eq.dec) * cosd(H)) * DEG;
+  const q = Math.atan2(sind(H), Math.tan(lat * RAD) * cosd(eq.dec) - sind(eq.dec) * cosd(H)) * DEG;
+  return { alt, q };
+}
+// 天の北から東回りに測った、極（または点）の方向角
+function posAngle(eq, ra0, dec0) {
+  return Math.atan2(cosd(dec0) * sind(ra0 - eq.ra),
+    sind(dec0) * cosd(eq.dec) - cosd(dec0) * sind(eq.dec) * cosd(ra0 - eq.ra)) * DEG;
+}
+function poleTilt(eq, ra0, dec0) { // 地球から見た赤道面の傾き（+なら北側が見えている）
+  const p = [cosd(dec0) * cosd(ra0), cosd(dec0) * sind(ra0), sind(dec0)];
+  const d = [cosd(eq.dec) * cosd(eq.ra), cosd(eq.dec) * sind(eq.ra), sind(eq.dec)];
+  return Math.asin(-(p[0] * d[0] + p[1] * d[1] + p[2] * d[2])) * DEG;
+}
+
+// --- ガリレオ衛星（Meeus 44章 簡易法） ---
+const GALILEAN = ['イオ', 'エウロパ', 'ガニメデ', 'カリスト'];
+function galilean(jd) {
+  const d = jd - 2451545.0;
+  const V = 172.74 + 0.00111588 * d, M = 357.529 + 0.9856003 * d;
+  const N = 20.020 + 0.0830853 * d + 0.329 * sind(V);
+  const J = 66.115 + 0.9025179 * d - 0.329 * sind(V);
+  const A = 1.915 * sind(M) + 0.020 * sind(2 * M), B = 5.555 * sind(N) + 0.168 * sind(2 * N);
+  const K = J + A - B;
+  const R = 1.00014 - 0.01671 * cosd(M) - 0.00014 * cosd(2 * M);
+  const r = 5.20872 - 0.25208 * cosd(N) - 0.00611 * cosd(2 * N);
+  const Dl = Math.sqrt(r * r + R * R - 2 * r * R * cosd(K));
+  const psi = Math.asin(R / Dl * sind(K)) * DEG;
+  const dd = d - Dl / 173;
+  let u = [163.8069 + 203.4058646 * dd, 358.4140 + 101.2916335 * dd,
+           5.7176 + 50.2345180 * dd, 224.8092 + 21.4879800 * dd].map(x => x + psi - B);
+  const G = 331.18 + 50.310482 * dd, H = 87.45 + 21.569231 * dd;
+  const u0 = u.slice();
+  u[0] += 0.473 * sind(2 * (u0[0] - u0[1]));
+  u[1] += 1.065 * sind(2 * (u0[1] - u0[2]));
+  u[2] += 0.165 * sind(G);
+  u[3] += 0.843 * sind(H);
+  const rr = [5.9057 - 0.0244 * cosd(2 * (u0[0] - u0[1])), 9.3966 - 0.0882 * cosd(2 * (u0[1] - u0[2])),
+              14.9883 - 0.0216 * cosd(G), 26.3627 - 0.1939 * cosd(H)];
+  const lam = 34.35 + 0.083091 * d + 0.329 * sind(V) + B;
+  const Ds = 3.12 * sind(lam + 42.8);
+  const De = Ds - 2.22 * sind(psi) * cosd(lam + 22) - 1.30 * (r - Dl) / Dl * sind(lam - 100.5);
+  const FL = 0.935; // 木星の扁平（極半径/赤道半径）
+  return u.map((ui, i) => {
+    const X = rr[i] * sind(ui), Y = -rr[i] * cosd(ui) * sind(De);
+    const front = cosd(ui) > 0;
+    const onDisk = X * X + (Y / FL) * (Y / FL) < 1;
+    const us = ui - psi; // 太陽から見た位置
+    const Xs = rr[i] * sind(us), Ys = -rr[i] * cosd(us) * sind(Ds);
+    const inShadowCyl = Xs * Xs + (Ys / FL) * (Ys / FL) < 1;
+    const eclipsed = cosd(us) < 0 && inShadowCyl;
+    const shadowOnDisk = cosd(us) > 0 && inShadowCyl;
+    let status = 'visible';
+    if (onDisk && !front) status = 'occulted';
+    else if (eclipsed) status = 'eclipsed';
+    else if (onDisk && front) status = 'transit';
+    // 木星面に落ちた影の位置（地球から見た位置に換算）
+    const th = Math.asin(Math.max(-1, Math.min(1, Xs))) * DEG;
+    const shadowX = sind(th + psi), shadowY = Ys;
+    return { name: GALILEAN[i], X, Y, status, shadowOnDisk, shadowX, shadowY };
+  });
+}
+
+
+
+// ===== 設定 =====
+const DEFAULTS = {
+  telescopes: [
+    { id: 'ed81', name: 'ビクセン ED81S', ap: 81, fl: 625, diag: 'flip' },
+    { id: 'raptor60', name: 'スコープテック ラプトル60', ap: 60, fl: 700, diag: 'mirror' },
+  ],
+  eyepieces: [
+    { id: 'slv4', name: 'SLV 4mm', fl: 4, afov: 50 },
+    { id: 'slv6', name: 'SLV 6mm', fl: 6, afov: 50 },
+    { id: 'slv10', name: 'SLV 10mm', fl: 10, afov: 50 },
+    { id: 'slv12', name: 'SLV 12mm', fl: 12, afov: 50 },
+    { id: 'slv25', name: 'SLV 25mm', fl: 25, afov: 50 },
+    { id: 'rp20', name: 'ラプトル付属 20mm', fl: 20, afov: 50 },
+    { id: 'rp8', name: 'ラプトル付属 8mm', fl: 8, afov: 50 },
+  ],
+  lat: 26.21, lon: 127.68, locName: '沖縄（那覇）',
+  scopeId: 'ed81', epId: 'slv25', target: 'jupiter',
+  modes: {}, red: false,
+};
+const KEY = 'bouenkyo-shirabe-v1';
+let S;
+try { S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(localStorage.getItem(KEY) || '{}')); }
+catch (e) { S = JSON.parse(JSON.stringify(DEFAULTS)); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const DIAG_LABEL = { flip: 'フリップミラー', mirror: '天頂ミラー', none: 'なし（まっすぐ）' };
+const MODES = {
+  top: { label: '上からのぞく', text: '<b>鏡像</b>です。上下はそのままで、<b>左右が逆</b>に見えます。' },
+  straight: { label: 'まっすぐのぞく', text: '<b>上下も左右も逆</b>です（180度回った像）。' },
+};
+function modesFor(scope) {
+  if (scope.diag === 'flip') return ['top', 'straight'];
+  if (scope.diag === 'mirror') return ['top'];
+  return ['straight'];
+}
+const scope = () => S.telescopes.find(t => t.id === S.scopeId) || S.telescopes[0];
+const eyepiece = () => S.eyepieces.find(e => e.id === S.epId) || S.eyepieces[0];
+function curMode() {
+  const sc = scope(), ms = modesFor(sc);
+  const m = S.modes[sc.id];
+  return ms.includes(m) ? m : ms[0];
+}
+function optics(sc, ep) {
+  const mag = sc.fl / ep.fl, tfov = ep.afov / mag, fr = sc.fl / sc.ap;
+  return { mag, tfov, pupil: ep.fl / fr, maxMag: sc.ap * 2, fr };
+}
+
+// ===== 表示用の小物 =====
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const hm = d => `${d.getHours()}:${pad(d.getMinutes())}`;
+const md = d => `${d.getMonth() + 1}月${d.getDate()}日`;
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const fmt1 = x => (Math.round(x * 10) / 10).toFixed(1);
+const magText = m => (Math.abs(m - Math.round(m)) < 0.05 ? String(Math.round(m)) : fmt1(m));
+function toLocalInput(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fromLocalInput(v) { const [a, b] = v.split('T'); const [y, mo, da] = a.split('-').map(Number); const [h, mi] = b.split(':').map(Number); return new Date(y, mo - 1, da, h, mi); }
+function fovText(deg) { return deg >= 1 ? `${fmt1(deg)}°` : `${fmt1(deg)}°（${Math.round(deg * 60)}′）`; }
+
+let when = new Date(); when.setSeconds(0, 0);
+
+// ===== 天体の状態 =====
+const AU = 149597870.7, ASEC = 206264.806;
+function bodyState(target, date) {
+  const jd = jdOf(date);
+  if (target === 'moon') {
+    const m = moonGeo(jd), sun = sunGeo(jd);
+    const h = horizon(m.date, jd, S.lat, S.lon);
+    const dTopo = Math.sqrt(m.dist * m.dist + 6378 * 6378 - 2 * m.dist * 6378 * Math.sin(h.alt * RAD));
+    const radius = Math.asin(1737.4 / dTopo) * ASEC;
+    const elong = Math.acos(Math.cos(m.bet * RAD) * Math.cos((m.lam - sun.lam) * RAD)) * DEG;
+    const iPh = Math.atan2(sun.dist * AU * Math.sin(elong * RAD), m.dist - sun.dist * AU * Math.cos(elong * RAD)) * DEG;
+    const k = (1 + Math.cos(iPh * RAD)) / 2;
+    const chi = posAngle(m.date, sun.date.ra, sun.date.dec);
+    const P = posAngle(m.date, 270, 66.56);
+    // 月齢：直前の新月から
+    let jn = jd - norm360(m.lam - sun.lam) / 12.19;
+    for (let i = 0; i < 4; i++) { let e = moonElong(jn); if (e > 180) e -= 360; jn -= e / 12.19; }
+    return { target, jd, h, radius, P, k, chi, dist: m.dist, dTopo, age: jd - jn, waxing: norm360(m.lam - sun.lam) < 180 };
+  }
+  const name = target, g = planetGeo(name, jd), h = horizon(g.date, jd, S.lat, S.lon);
+  const km = g.dist * AU;
+  if (name === 'jupiter') {
+    return { target, jd, h, g, radius: Math.asin(71492 / km) * ASEC, P: posAngle(g.j2000, 268.057, 64.495), moons: galilean(jd) };
+  }
+  return { target, jd, h, g, radius: Math.asin(60268 / km) * ASEC, P: posAngle(g.j2000, 40.589, 83.537), B: poleTilt(g.j2000, 40.589, 83.537) };
+}
+
+// ===== 視野の描画 =====
+function prepCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, W: w, dpr };
+}
+// 空の（東, 北）[秒角] → 画面のずれ[px]
+function makeMapper(q, mode, k) {
+  const cq = Math.cos(q * RAD), sq = Math.sin(q * RAD);
+  return (e, n) => {
+    let X = -e * cq + n * sq, U = e * sq + n * cq;
+    if (mode === 'top') X = -X;
+    else if (mode === 'straight') { X = -X; U = -U; }
+    return [X * k, -U * k];
+  };
+}
+// 天体の座標系（x=赤道に沿って東, y=北極）を画面に
+function setBodyTransform(ctx, map, P, R, cx, cy, dpr) {
+  const ex = [Math.cos(P * RAD) * R, -Math.sin(P * RAD) * R];
+  const py = [Math.sin(P * RAD) * R, Math.cos(P * RAD) * R];
+  const a = map(ex[0], ex[1]), b = map(py[0], py[1]);
+  ctx.setTransform(a[0] * dpr, a[1] * dpr, b[0] * dpr, b[1] * dpr, cx * dpr, cy * dpr);
+}
+function drawField(cv, st, sc, ep, mode, opts = {}) {
+  const { ctx, W, dpr } = prepCanvas(cv);
+  const cx = W / 2, cy = W / 2, R0 = W / 2 - 4;
+  const o = optics(sc, ep);
+  const k = R0 / (o.tfov * 3600 / 2);
+  ctx.clearRect(0, 0, W, W);
+  ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 2 * Math.PI);
+  ctx.fillStyle = '#03050c'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#3a4878'; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 2 * Math.PI); ctx.clip();
+  const map = makeMapper(st.h.q, mode, k);
+  const R = st.target === 'moon' ? st.radius : Math.max(st.radius, 2.2 / k);
+  const outside = [];
+  if (st.target === 'jupiter') drawJupiter(ctx, st, map, cx, cy, dpr, R, R0, outside);
+  else if (st.target === 'saturn') drawSaturn(ctx, st, map, cx, cy, dpr, R);
+  else drawMoon(ctx, st, map, cx, cy, dpr, R);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.restore();
+  if (st.target !== 'moon' && !opts.noInset) drawInset(ctx, st, mode, W, dpr);
+  // 視野の外の衛星
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  outside.forEach(m => {
+    const ang = Math.atan2(m.dy, m.dx), ex = cx + Math.cos(ang) * (R0 - 14), ey = cy + Math.sin(ang) * (R0 - 14);
+    ctx.fillStyle = '#f2c46d'; ctx.font = '12px -apple-system, sans-serif';
+    ctx.textAlign = Math.cos(ang) > 0.3 ? 'right' : Math.cos(ang) < -0.3 ? 'left' : 'center';
+    ctx.fillText((Math.cos(ang) > 0 ? '' : '← ') + m.name + (Math.cos(ang) > 0 ? ' →' : ''), ex, ey + 4);
+  });
+  if (st.h.alt < 0 && !opts.noHorizonNote) {
+    ctx.fillStyle = 'rgba(255,138,122,.95)'; ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('この時刻は地平線の下です', cx, W - 26);
+  }
+  return o;
+}
+function drawInset(ctx, st, mode, W, dpr) {
+  const ri = Math.round(W * 0.16), icx = W - ri - 3, icy = W - ri - 3;
+  ctx.beginPath(); ctx.arc(icx, icy, ri, 0, 2 * Math.PI);
+  ctx.fillStyle = '#060914'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#7fb2ff'; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(icx, icy, ri - 1, 0, 2 * Math.PI); ctx.clip();
+  if (st.target === 'jupiter') {
+    const k = ri * 0.68 / st.radius, map = makeMapper(st.h.q, mode, k);
+    drawJupiterDisk(ctx, st, map, icx, icy, dpr, st.radius);
+  } else {
+    const k = ri * 0.40 / st.radius, map = makeMapper(st.h.q, mode, k);
+    drawSaturn(ctx, st, map, icx, icy, dpr, st.radius);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.restore();
+  ctx.fillStyle = '#7fb2ff'; ctx.font = '11px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('拡大図', icx, icy - ri - 5);
+}
+function drawJupiterDisk(ctx, st, map, cx, cy, dpr, R) {
+  setBodyTransform(ctx, map, st.P, R, cx, cy, dpr);
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(0, 0, 1, 0.935, 0, 0, 2 * Math.PI); ctx.clip();
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.02);
+  g.addColorStop(0, '#f3e3c4'); g.addColorStop(0.75, '#e2c9a0'); g.addColorStop(1, '#8a7356');
+  ctx.fillStyle = g; ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+  ctx.fillStyle = 'rgba(150,95,60,.55)';
+  ctx.fillRect(-1.1, 0.10, 2.2, 0.17);   // 北赤道縞
+  ctx.fillRect(-1.1, -0.30, 2.2, 0.18);  // 南赤道縞
+  ctx.fillStyle = 'rgba(150,95,60,.28)';
+  ctx.fillRect(-1.1, 0.42, 2.2, 0.07); ctx.fillRect(-1.1, -0.50, 2.2, 0.06);
+  ctx.fillRect(-1.1, 0.70, 2.2, 0.3); ctx.fillRect(-1.1, -1.0, 2.2, 0.3);
+  // 衛星の影
+  st.moons.forEach(m => { if (m.shadowOnDisk) { ctx.beginPath(); ctx.arc(-m.shadowX, m.shadowY, 0.06, 0, 2 * Math.PI); ctx.fillStyle = '#111'; ctx.fill(); } });
+  ctx.restore();
+}
+function drawJupiter(ctx, st, map, cx, cy, dpr, R, R0, outside) {
+  drawJupiterDisk(ctx, st, map, cx, cy, dpr, R);
+  // 衛星
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const pts = [];
+  const ex = [Math.cos(st.P * RAD), -Math.sin(st.P * RAD)], py = [Math.sin(st.P * RAD), Math.cos(st.P * RAD)];
+  st.moons.forEach(m => {
+    const bx = -m.X * R, by = m.Y * R; // 秒角, 天体座標
+    const e = bx * ex[0] + by * py[0], n = bx * ex[1] + by * py[1];
+    const [dx, dy] = map(e, n);
+    if (m.status === 'occulted') return;
+    if (Math.hypot(dx, dy) > R0 - 2) { outside.push({ name: m.name, dx, dy }); return; }
+    pts.push({ m, x: cx + dx, y: cy + dy });
+  });
+  const eu = map(ex[0], ex[1]), el = Math.hypot(eu[0], eu[1]) || 1;
+  const u = [eu[0] / el, eu[1] / el], v = [-u[1], u[0]];
+  pts.forEach(p => { p.s = (p.x - cx) * u[0] + (p.y - cy) * u[1]; });
+  pts.sort((a, b) => a.s - b.s);
+  ctx.font = '12px -apple-system, sans-serif';
+  let lastS = -1e9, side = -1;
+  pts.forEach(p => {
+    const r = 2.6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
+    if (p.m.status === 'eclipsed') { ctx.strokeStyle = '#6c7598'; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]); }
+    else if (p.m.status === 'transit') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
+    else { ctx.fillStyle = '#fffdf5'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0; }
+    side = (p.s - lastS < 40) ? -side : -1; lastS = p.s;
+    const vx = v[0] * side, vy = v[1] * side;
+    ctx.fillStyle = p.m.status === 'visible' ? '#c9d3f0' : '#6c7598';
+    ctx.textAlign = vx > 0.5 ? 'left' : vx < -0.5 ? 'right' : 'center';
+    ctx.fillText(p.m.name, p.x + vx * 12, p.y + vy * 14 + 4);
+  });
+}
+function ringPath(ctx, rIn, rOut, sb) {
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rOut, rOut * sb, 0, 0, 2 * Math.PI);
+  ctx.ellipse(0, 0, rIn, rIn * sb, 0, 0, 2 * Math.PI);
+}
+function drawSaturnRings(ctx, Rs, sb) {
+  const r = km => km / 60268;
+  ringPath(ctx, r(74658), r(92000), sb); ctx.fillStyle = 'rgba(150,135,110,.35)'; ctx.fill('evenodd');
+  ringPath(ctx, r(92000), r(117580), sb); ctx.fillStyle = 'rgba(232,214,178,.95)'; ctx.fill('evenodd');
+  ringPath(ctx, r(122170), r(136775), sb); ctx.fillStyle = 'rgba(200,184,150,.85)'; ctx.fill('evenodd');
+  if (sb < 0.02) { // ほぼ真横：線で描く
+    ctx.beginPath(); ctx.moveTo(-r(136775), 0); ctx.lineTo(r(136775), 0);
+    ctx.lineWidth = 0.02; ctx.strokeStyle = 'rgba(232,214,178,.9)'; ctx.stroke();
+  }
+}
+function drawSaturn(ctx, st, map, cx, cy, dpr, R) {
+  setBodyTransform(ctx, map, st.P, R, cx, cy, dpr);
+  const sb = Math.abs(Math.sin(st.B * RAD));
+  const backSign = st.B >= 0 ? 1 : -1; // 北側が見えている時、北側の環が奥
+  ctx.save(); ctx.beginPath(); ctx.rect(-3, backSign > 0 ? 0 : -3, 6, 3); ctx.clip();
+  drawSaturnRings(ctx, R, sb); ctx.restore();
+  const pb = Math.sqrt(Math.pow(0.902 * Math.cos(st.B * RAD), 2) + sb * sb);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 1, pb, 0, 0, 2 * Math.PI); ctx.clip();
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.02);
+  g.addColorStop(0, '#f0dcae'); g.addColorStop(0.75, '#dcc390'); g.addColorStop(1, '#7d6a48');
+  ctx.fillStyle = g; ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+  ctx.fillStyle = 'rgba(160,120,70,.35)'; ctx.fillRect(-1.1, -0.32, 2.2, 0.12); ctx.fillRect(-1.1, 0.22, 2.2, 0.1);
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(-3, backSign > 0 ? -3 : 0, 6, 3); ctx.clip();
+  drawSaturnRings(ctx, R, sb); ctx.restore();
+}
+const MARIA = [ // 月の模様（右＝空の西, 上＝月の北, 半径1）
+  [0.68, 0.30, 0.13, 0.10, 0], [0.22, 0.40, 0.17, 0.15, 0], [0.35, 0.10, 0.20, 0.15, 0.3], [0.58, -0.12, 0.12, 0.17, 0.2],
+  [0.38, -0.32, 0.10, 0.09, 0], [-0.25, 0.42, 0.27, 0.22, -0.2], [-0.62, 0.08, 0.25, 0.42, 0.1], [-0.15, -0.35, 0.18, 0.12, 0],
+  [-0.50, -0.40, 0.09, 0.09, 0], [0.0, 0.76, 0.42, 0.07, 0], [0.02, -0.05, 0.08, 0.06, 0],
+];
+function moonTexture(ctx, lit) {
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.0);
+  if (lit) { g.addColorStop(0, '#f4f1e6'); g.addColorStop(0.85, '#e2ddcc'); g.addColorStop(1, '#a9a493'); }
+  else { g.addColorStop(0, '#1c1d22'); g.addColorStop(1, '#141519'); }
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = lit ? 'rgba(120,118,110,.55)' : 'rgba(0,0,0,.25)';
+  MARIA.forEach(([x, y, a, b, r]) => { ctx.beginPath(); ctx.ellipse(-x, y, a, b, r, 0, 2 * Math.PI); ctx.fill(); });
+  if (lit) { // ティコ
+    ctx.fillStyle = 'rgba(255,255,250,.9)'; ctx.beginPath(); ctx.arc(0.1, -0.72, 0.035, 0, 2 * Math.PI); ctx.fill();
+  }
+}
+function drawMoon(ctx, st, map, cx, cy, dpr, R, forceFull) {
+  setBodyTransform(ctx, map, st.P, R, cx, cy, dpr);
+  moonTexture(ctx, false);
+  const k = forceFull ? 1 : st.k;
+  const sx = Math.sin((st.chi - st.P) * RAD), sy = Math.cos((st.chi - st.P) * RAD);
+  const th = Math.atan2(sy, sx), e = 1 - 2 * k;
+  ctx.save();
+  ctx.rotate(th);
+  ctx.beginPath(); ctx.arc(0, 0, 1.001, -Math.PI / 2, Math.PI / 2);
+  for (let i = 0; i <= 60; i++) { const t = Math.PI / 2 - Math.PI * i / 60; ctx.lineTo(e * Math.cos(t) * 1.001, Math.sin(t) * 1.001); }
+  ctx.closePath();
+  ctx.rotate(-th); ctx.clip();
+  moonTexture(ctx, true);
+  ctx.restore();
+}
+
+// ===== 木星：今夜の衛星 =====
+const STATUS_JP = { visible: '見える', occulted: '木星のうしろ', eclipsed: '木星の影の中', transit: '木星の前を通過中' };
+function nightWindow(d) {
+  const s = new Date(d); if (s.getHours() < 12) s.setDate(s.getDate() - 1);
+  s.setHours(17, 0, 0, 0);
+  return [s, new Date(s.getTime() + 14 * 3600e3)];
+}
+let nightCache = { key: '', data: null };
+function jupiterNight(d) {
+  const [s, e] = nightWindow(d);
+  const key = s.getTime() + '|' + S.lat + '|' + S.lon;
+  if (nightCache.key === key) return nightCache.data;
+  const stepMin = 2, n = (e - s) / 60000 / stepMin;
+  const snap = t => {
+    const jd = jdOf(t), ms = galilean(jd);
+    return { st: ms.map(m => m.status), sh: ms.map(m => m.shadowOnDisk), alt: horizon(planetGeo('jupiter', jd).date, jd, S.lat, S.lon).alt };
+  };
+  const events = [];
+  const refine = (t0, t1, test) => { for (let i = 0; i < 8; i++) { const tm = new Date((t0.getTime() + t1.getTime()) / 2); if (test(snap(tm))) t1 = tm; else t0 = tm; } return t1; };
+  let prev = snap(s), pt = s;
+  const samples = [{ t: s, ...prev }];
+  for (let i = 1; i <= n; i++) {
+    const t = new Date(s.getTime() + i * stepMin * 60000), cur = snap(t);
+    samples.push({ t, ...cur });
+    for (let j = 0; j < 4; j++) {
+      if (cur.st[j] !== prev.st[j]) {
+        const a = prev.st[j], b = cur.st[j];
+        const tt = refine(pt, t, x => x.st[j] !== a);
+        const nm = GALILEAN[j];
+        if (a === 'occulted') events.push({ t: tt, text: `${nm}が木星のうしろから出てくる`, kind: 'in' });
+        if (a === 'eclipsed') events.push({ t: tt, text: `${nm}が影から出て見えてくる`, kind: 'in' });
+        if (a === 'transit') events.push({ t: tt, text: `${nm}が木星の前を通りおわる`, kind: 'in' });
+        if (b === 'occulted') events.push({ t: tt, text: `${nm}が木星のうしろに隠れる`, kind: 'out' });
+        if (b === 'eclipsed') events.push({ t: tt, text: `${nm}が木星の影に入って見えなくなる`, kind: 'out' });
+        if (b === 'transit') events.push({ t: tt, text: `${nm}が木星の前を通りはじめる（見えにくくなる）`, kind: 'out' });
+      }
+      if (cur.sh[j] !== prev.sh[j]) {
+        const tt = refine(pt, t, x => x.sh[j] !== prev.sh[j]);
+        events.push({ t: tt, text: cur.sh[j] ? `${GALILEAN[j]}の影が木星に落ちはじめる` : `${GALILEAN[j]}の影が木星から外れる`, kind: 'sh' });
+      }
+    }
+    if ((prev.alt < 0) !== (cur.alt < 0)) {
+      const tt = refine(pt, t, x => (x.alt < 0) !== (prev.alt < 0));
+      events.push({ t: tt, text: cur.alt >= 0 ? '木星がのぼる' : '木星がしずむ', kind: 'rise' });
+    }
+    prev = cur; pt = t;
+  }
+  events.sort((a, b) => a.t - b.t);
+  // 見えている数の区間（木星が地平線の上にある間）
+  const segs = [];
+  samples.forEach(x => {
+    const vis = x.st.map((v, j) => v === 'visible' ? null : GALILEAN[j]).filter(Boolean);
+    const c = 4 - vis.length, up = x.alt >= 0;
+    const last = segs[segs.length - 1];
+    if (last && last.c === c && last.up === up && last.miss.join() === vis.join()) last.e = x.t;
+    else segs.push({ s: x.t, e: x.t, c, up, miss: vis });
+  });
+  const data = { s, e, events, segs: segs.filter(g => g.up) };
+  nightCache = { key, data };
+  return data;
+}
+
+// ===== 画面ごとの描画 =====
+function renderSelects() {
+  $('scopeSel').innerHTML = S.telescopes.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('epSel').innerHTML = S.eyepieces.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  if (!S.telescopes.find(t => t.id === S.scopeId)) S.scopeId = S.telescopes[0]?.id;
+  if (!S.eyepieces.find(e => e.id === S.epId)) S.epId = S.eyepieces[0]?.id;
+  $('scopeSel').value = S.scopeId; $('epSel').value = S.epId;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderView() {
+  const sc = scope(), ep = eyepiece();
+  if (!sc || !ep) return;
+  document.querySelectorAll('#targetSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === S.target));
+  $('dt').value = toLocalInput(when);
+  const o = optics(sc, ep);
+  $('magSummary').innerHTML = `<b>${magText(o.mag)}倍</b>　実視野 ${fovText(o.tfov)}　瞳径 ${fmt1(o.pupil)}mm` +
+    (o.mag > o.maxMag ? `<div class="warn note" style="color:var(--warn)">この望遠鏡の最高倍率の目安（${o.maxMag}倍）を超えています</div>` : '');
+  // のぞき方
+  const ms = modesFor(sc), mode = curMode();
+  $('modeSeg').innerHTML = ms.map(m => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${MODES[m].label}</button>`).join('');
+  $('orientText').innerHTML = `${DIAG_LABEL[sc.diag]}で${MODES[mode].label.replace('のぞく', '見ると')}、${MODES[mode].text}`;
+
+  const st = bodyState(S.target, when);
+  drawField($('viewCanvas'), st, sc, ep, mode);
+  renderInfo(st, o);
+  renderTonight(st);
+}
+function sizeVsMoon(arcsec, mag) {
+  const r = arcsec * mag / 60 / 31; // 肉眼の月 ≒ 31′
+  if (r < 0.15) return '肉眼で見る月よりずっと小さく見えます';
+  return `肉眼で見る月の約${r >= 3 ? Math.round(r) : fmt1(r)}倍の大きさに見えます`;
+}
+function altText(h) {
+  const a = h.alt;
+  if (a < 0) return `<span class="warn">地平線の下（${Math.round(a)}°）</span>`;
+  return `${Math.round(a)}°` + (a < 15 ? '<span class="warn">（低くて揺らぎやすい）</span>' : '');
+}
+function renderInfo(st, o) {
+  let html = '';
+  if (st.target === 'jupiter') {
+    const dia = st.radius * 2;
+    const visible = st.moons.filter(m => m.status === 'visible').length;
+    const inField = st.moons.filter(m => m.status === 'visible' && Math.hypot(m.X, m.Y) * st.radius < o.tfov * 1800).length;
+    html = `<h2>木星　${md(when)} ${hm(when)}</h2>
+      <dl class="kv"><dt>高さ</dt><dd>${altText(st.h)}</dd>
+      <dt>見かけの大きさ</dt><dd>${fmt1(dia)}″ ／ ${sizeVsMoon(dia, o.mag)}</dd>
+      <dt>見える衛星</dt><dd><b style="color:var(--accent)">${visible}個</b>${inField < visible ? `（このアイピースの視野に入るのは${inField}個）` : ''}</dd></dl>
+      <ul class="moons">` + st.moons.map(m => {
+        const cls = m.status === 'visible' ? 'v' : m.status === 'transit' ? 't' : 'x';
+        let extra = '';
+        if (m.status === 'visible' && Math.hypot(m.X, m.Y) * st.radius > o.tfov * 1800) extra = '・視野の外';
+        if (m.shadowOnDisk) extra += '・影が木星面に';
+        return `<li><span>${m.name}<span class="note">　木星の${m.X > 0 ? '西' : '東'}側 ${fmt1(Math.abs(m.X))}木星半径</span></span><span class="badge ${cls}">${STATUS_JP[m.status]}${extra}</span></li>`;
+      }).join('') + '</ul>';
+  } else if (st.target === 'saturn') {
+    const dia = st.radius * 2, ringDia = dia * 136775 / 60268;
+    html = `<h2>土星　${md(when)} ${hm(when)}</h2>
+      <dl class="kv"><dt>高さ</dt><dd>${altText(st.h)}</dd>
+      <dt>本体の大きさ</dt><dd>${fmt1(dia)}″（環をふくめると ${fmt1(ringDia)}″）</dd>
+      <dt>この倍率では</dt><dd>${sizeVsMoon(ringDia, o.mag)}（環をふくめて）</dd>
+      <dt>環の傾き</dt><dd>${fmt1(Math.abs(st.B))}°　${st.B >= 0 ? '北側' : '南側'}の面が見えています${Math.abs(st.B) < 4 ? '<br><span class="note">環がかなり細く見える時期です</span>' : ''}</dd></dl>`;
+  } else {
+    const dia = st.radius * 2 / 60;
+    html = `<h2>月　${md(when)} ${hm(when)}</h2>
+      <dl class="kv"><dt>高さ</dt><dd>${altText(st.h)}</dd>
+      <dt>月齢</dt><dd>${fmt1(st.age)}（${st.waxing ? '満ちていく' : '欠けていく'}月・輝いている部分 ${Math.round(st.k * 100)}%）</dd>
+      <dt>距離</dt><dd>${Math.round(st.dTopo).toLocaleString()} km</dd>
+      <dt>見かけの直径</dt><dd>${fmt1(dia)}′</dd>
+      <dt>視野との比較</dt><dd>${dia / 60 > o.tfov ? '<span class="warn">視野からはみ出します</span>' : `月は視野の直径の約${Math.round(dia / 60 / o.tfov * 100)}%`}</dd></dl>`;
+  }
+  $('infoCard').innerHTML = html;
+}
+function renderTonight(st) {
+  const box = $('jupTonight');
+  if (st.target !== 'jupiter') { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const nt = jupiterNight(when);
+  let html = `<h2>今夜の衛星（${md(nt.s)}の夜）</h2>`;
+  if (!nt.segs.length) html += '<div class="note">この夜（17時〜翌7時）は木星が地平線の上に出ません。</div>';
+  else {
+    html += '<div class="segs">' + nt.segs.map(g =>
+      `<div><span class="cnt">${g.c}個</span><span>${hm(g.s)}〜${hm(g.e)}${g.miss.length ? `<span class="note">　${g.miss.join('・')}が見えない</span>` : ''}</span></div>`).join('') + '</div>';
+  }
+  html += `<h2 style="margin-top:16px">できごと</h2>`;
+  if (!nt.events.length) html += '<div class="note">この夜は大きなできごとはありません。</div>';
+  else html += '<ul class="tl">' + nt.events.map((ev, i) => {
+    const up = horizon(planetGeo('jupiter', jdOf(ev.t)).date, jdOf(ev.t), S.lat, S.lon).alt >= 0 || ev.kind === 'rise';
+    return `<li data-t="${ev.t.getTime()}" class="${up ? '' : 'dim'}"><span class="tm">${hm(ev.t)}</span><span>${ev.text}${up ? '' : '<span class="note">（木星は地平線の下）</span>'}</span></li>`;
+  }).join('') + '</ul><div class="note" style="margin-top:6px">時刻をタップすると、そのときの見え方を表示します。時刻は数分ずれることがあります。</div>';
+  box.innerHTML = html;
+}
+
+function renderMag() {
+  $('magTables').innerHTML = S.telescopes.map(sc => {
+    const rows = S.eyepieces.slice().sort((a, b) => b.fl - a.fl).map(ep => {
+      const o = optics(sc, ep);
+      return `<tr class="${o.mag > o.maxMag ? 'over' : ''}"><td>${esc(ep.name)}</td><td class="m">${magText(o.mag)}倍</td><td>${fovText(o.tfov)}</td><td>${fmt1(o.pupil)}mm</td></tr>`;
+    }).join('');
+    return `<div class="card"><h2>${esc(sc.name)}</h2>
+      <div class="note">口径${sc.ap}mm・焦点距離${sc.fl}mm（F${fmt1(sc.fl / sc.ap)}）・最高倍率の目安 ${sc.ap * 2}倍</div>
+      <table class="mag"><tr><th>アイピース</th><th>倍率</th><th>実視野</th><th>瞳径</th></tr>${rows}</table></div>`;
+  }).join('');
+}
+
+// ===== 満月くらべ =====
+let fullMoons = [];
+function computeFullMoons() {
+  const start = jdOf(new Date()) - 35, end = start + 420;
+  const f = jd => { let e = moonElong(jd) - 180; if (e < -180) e += 360; if (e > 180) e -= 360; return e; };
+  const list = [];
+  let a = start, fa = f(a);
+  for (let jd = start + 1; jd <= end; jd += 1) {
+    const fb = f(jd);
+    if (fa < 0 && fb >= 0 && fb - fa < 90) {
+      let lo = jd - 1, hi = jd;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (f(mid) < 0) lo = mid; else hi = mid; }
+      const t = new Date((hi - 2440587.5) * 86400000), m = moonGeo(hi);
+      list.push({ t, jd: hi, dist: m.dist, dia: 2 * Math.asin(1737.4 / m.dist) * DEG * 60 });
+    }
+    fa = fb;
+  }
+  const mx = Math.max(...list.map(x => x.dia)), mn = Math.min(...list.map(x => x.dia));
+  list.forEach(x => { x.big = x.dia === mx; x.small = x.dia === mn; });
+  fullMoons = list;
+}
+function fmLabel(x) { return `${x.t.getFullYear()}年${md(x.t)}${x.big ? '（いちばん大きい）' : x.small ? '（いちばん小さい）' : ''}`; }
+function renderMoonCmp() {
+  if (!fullMoons.length) computeFullMoons();
+  const A = $('fmA'), B = $('fmB');
+  if (!A.options.length) {
+    const opts = fullMoons.map((x, i) => `<option value="${i}">${fmLabel(x)}</option>`).join('');
+    A.innerHTML = opts; B.innerHTML = opts;
+    A.value = fullMoons.findIndex(x => x.big); B.value = fullMoons.findIndex(x => x.small);
+  }
+  const sc = scope(), ep = eyepiece(), o = optics(sc, ep);
+  $('cmpScopeNote').innerHTML = `${esc(sc.name)}＋${esc(ep.name)}（${magText(o.mag)}倍・実視野 ${fovText(o.tfov)}）で見たときの大きさです。機材は「見え方」で切り替えられます。`;
+  const a = fullMoons[+A.value], b = fullMoons[+B.value];
+  [[a, 'cmpA', 'capA'], [b, 'cmpB', 'capB']].forEach(([x, cv, cap]) => {
+    const st = { target: 'moon', h: { q: 0, alt: 10 }, radius: x.dia * 30, P: 0, k: 1, chi: 90 };
+    const c = $(cv); const { ctx, W, dpr } = prepCanvas(c);
+    const R0 = W / 2 - 3, k = R0 / (o.tfov * 1800);
+    ctx.beginPath(); ctx.arc(W / 2, W / 2, R0, 0, 2 * Math.PI); ctx.fillStyle = '#03050c'; ctx.fill();
+    ctx.strokeStyle = '#3a4878'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, W / 2, R0, 0, 2 * Math.PI); ctx.clip();
+    drawMoon(ctx, st, makeMapper(0, 'sky', k), W / 2, W / 2, dpr, st.radius, true);
+    ctx.restore();
+    $(cap).innerHTML = `${md(x.t)}<br>${Math.round(x.dist).toLocaleString()}km・${fmt1(x.dia)}′`;
+  });
+  const r = a.dia / b.dia;
+  $('cmpResult').innerHTML = `Aの満月はBより直径が<b>${r >= 1 ? '約' + Math.round((r - 1) * 100) + '%大きく' : '約' + Math.round((1 - r) * 100) + '%小さく'}</b>、面積（明るさ）は<b>約${Math.round(Math.abs(r * r - 1) * 100)}%${r >= 1 ? '大きい' : '小さい'}</b>です。` +
+    (a.dia / 60 > o.tfov || b.dia / 60 > o.tfov ? '<br><span class="note">このアイピースでは月が視野からはみ出します。</span>' : '');
+  $('fmList').innerHTML = fullMoons.filter(x => x.t > new Date(Date.now() - 2 * 86400e3)).map(x =>
+    `<li><span>${x.t.getFullYear()}年${md(x.t)}（${WD[x.t.getDay()]}）${hm(x.t)}${x.big ? ' <span class="big">最大</span>' : x.small ? ' <span class="small">最小</span>' : ''}</span><span>${Math.round(x.dist).toLocaleString()}km・${fmt1(x.dia)}′</span></li>`).join('');
+}
+
+// ===== 機材の編集 =====
+function renderGear() {
+  $('scopeList').innerHTML = S.telescopes.map((t, i) => `
+    <div class="scbox" data-i="${i}">
+      <div class="row2"><div><label class="lb">名前</label><input data-f="name" value="${esc(t.name)}" style="width:100%"></div>
+        <button class="del" data-del="${i}" style="color:var(--warn);padding:8px 0">✕</button></div>
+      <div class="grid2" style="margin-top:6px;grid-template-columns:1fr 1fr 1.4fr">
+        <div><label class="lb">口径mm</label><input data-f="ap" inputmode="decimal" value="${t.ap}" style="width:100%"></div>
+        <div><label class="lb">焦点距離mm</label><input data-f="fl" inputmode="decimal" value="${t.fl}" style="width:100%"></div>
+        <div><label class="lb">ミラー</label><select data-f="diag">${Object.keys(DIAG_LABEL).map(k => `<option value="${k}" ${k === t.diag ? 'selected' : ''}>${DIAG_LABEL[k]}</option>`).join('')}</select></div>
+      </div>
+    </div>`).join('');
+  $('epList').innerHTML = S.eyepieces.map((e, i) => `
+    <div class="eqrow" data-i="${i}">
+      <input data-f="name" value="${esc(e.name)}"><input data-f="fl" inputmode="decimal" value="${e.fl}">
+      <input data-f="afov" inputmode="decimal" value="${e.afov}"><button class="del" data-del="${i}">✕</button>
+    </div>`).join('');
+  $('latIn').value = S.lat; $('lonIn').value = S.lon; $('locName').value = S.locName || '';
+  $('redBtn').textContent = S.red ? 'オン' : 'オフ';
+  $('locLabel').textContent = S.locName || `${S.lat}, ${S.lon}`;
+}
+function bindGearList(listId, arr, numeric) {
+  $(listId).addEventListener('change', ev => {
+    const box = ev.target.closest('[data-i]'), f = ev.target.dataset.f; if (!box || !f) return;
+    const item = S[arr][+box.dataset.i];
+    if (numeric.includes(f)) { const v = parseFloat(ev.target.value); if (v > 0) item[f] = v; else { ev.target.value = item[f]; return; } }
+    else item[f] = ev.target.value;
+    afterGearChange();
+  });
+  $(listId).addEventListener('click', ev => {
+    const i = ev.target.dataset.del; if (i === undefined) return;
+    if (S[arr].length <= 1) return alert('最低1つは必要です');
+    if (!confirm(`「${S[arr][+i].name}」を削除しますか？`)) return;
+    S[arr].splice(+i, 1); afterGearChange(); renderGear();
+  });
+}
+function afterGearChange() { save(); renderSelects(); renderMag(); nightCache.key = ''; }
+
+// ===== イベント =====
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  if (name === 'view') renderView();
+  if (name === 'mag') renderMag();
+  if (name === 'moon') renderMoonCmp();
+  if (name === 'gear') renderGear();
+  window.scrollTo(0, 0);
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+$('targetSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.target = b.dataset.t; save(); renderView(); });
+$('dt').addEventListener('change', e => { if (e.target.value) { when = fromLocalInput(e.target.value); renderView(); } });
+$('nowBtn').addEventListener('click', () => { when = new Date(); when.setSeconds(0, 0); renderView(); });
+document.querySelector('.steps').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; when = new Date(when.getTime() + (+b.dataset.step) * 60000); renderView(); });
+$('scopeSel').addEventListener('change', e => { S.scopeId = e.target.value; save(); renderView(); });
+$('epSel').addEventListener('change', e => { S.epId = e.target.value; save(); renderView(); });
+$('modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.modes[scope().id] = b.dataset.m; save(); renderView(); });
+$('jupTonight').addEventListener('click', e => { const li = e.target.closest('li[data-t]'); if (!li) return; when = new Date(+li.dataset.t + 60000); when.setSeconds(0, 0); renderView(); $('viewCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('fmA').addEventListener('change', renderMoonCmp); $('fmB').addEventListener('change', renderMoonCmp);
+bindGearList('scopeList', 'telescopes', ['ap', 'fl']);
+bindGearList('epList', 'eyepieces', ['fl', 'afov']);
+$('addScope').addEventListener('click', () => { S.telescopes.push({ id: 's' + Date.now(), name: '新しい望遠鏡', ap: 80, fl: 600, diag: 'mirror' }); afterGearChange(); renderGear(); });
+$('addEp').addEventListener('click', () => { S.eyepieces.push({ id: 'e' + Date.now(), name: '新しいアイピース', fl: 15, afov: 50 }); afterGearChange(); renderGear(); });
+['latIn', 'lonIn'].forEach(id => $(id).addEventListener('change', () => {
+  const la = parseFloat($('latIn').value), lo = parseFloat($('lonIn').value);
+  if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) { S.lat = la; S.lon = lo; nightCache.key = ''; save(); renderGear(); }
+}));
+$('locName').addEventListener('change', e => { S.locName = e.target.value; save(); renderGear(); });
+$('gpsBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) return alert('位置情報が使えません');
+  navigator.geolocation.getCurrentPosition(p => {
+    S.lat = Math.round(p.coords.latitude * 100) / 100; S.lon = Math.round(p.coords.longitude * 100) / 100;
+    S.locName = '現在地'; nightCache.key = ''; save(); renderGear();
+  }, () => alert('現在地を取得できませんでした'));
+});
+$('redBtn').addEventListener('click', () => { S.red = !S.red; document.documentElement.classList.toggle('red', S.red); save(); renderGear(); });
+$('resetBtn').addEventListener('click', () => {
+  if (!confirm('望遠鏡とアイピースを最初の状態に戻しますか？')) return;
+  S.telescopes = JSON.parse(JSON.stringify(DEFAULTS.telescopes)); S.eyepieces = JSON.parse(JSON.stringify(DEFAULTS.eyepieces));
+  afterGearChange(); renderGear();
+});
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const t = document.querySelector('.tab.on').id.slice(4); if (t === 'view') renderView(); if (t === 'moon') renderMoonCmp(); }, 150); });
+
+document.documentElement.classList.toggle('red', !!S.red);
+$('locLabel').textContent = S.locName || '';
+renderSelects();
+renderView();
+</script>
+</body>
+</html>
